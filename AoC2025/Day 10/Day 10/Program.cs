@@ -1,4 +1,6 @@
-﻿namespace Day10
+﻿using Day_10;
+
+namespace Day10
 {
     public class Program
     {
@@ -126,45 +128,48 @@
 
             return moves_needed;
         }
+        public static int getMaxPossClicks(List<int> voltages, List<int> control)
+        {
+            int max_clicks = voltages.Max();
+            foreach (int button in control) max_clicks = Math.Min(max_clicks, voltages[button]);
+            return max_clicks;
+        }
+        public static List<int> click(List<int> voltages, List<int> control, int clicks)
+        {
+            List<int> new_volt = new List<int>(voltages);
+            foreach (int button in control) new_volt[button] -= clicks;
+            return new_volt;
+        }
+        public static bool intControlClick(List<int> voltages, List<List<int>> controls, int control_index, Accumulator acc)
+        {
+            if (control_index >= controls.Count) return false;
+
+            List<int> control = controls[control_index];
+            int max_clicks = getMaxPossClicks(voltages, control);
+
+            for (int i = max_clicks; i >= 0; i--) 
+            { 
+                acc.Add(i);
+                List<int> new_volt = click(voltages, control, i);
+                if (new_volt.Min() < 0) continue;
+                if (intControlClick(new_volt, controls, control_index + 1, acc)) return true;
+                if (new_volt.Max() == 0 && new_volt.Min() == 0) return true;
+                acc.Substract(i);
+            }
+            return false;
+        }
         public static int part_two(List<Machine> machines)
         {
-            int moves_needed = 0;
+            Accumulator acc = new Accumulator();
 
             foreach (var machine in machines)
             {
-                Console.WriteLine(moves_needed);
-                int moves = 0;
-                HashSet<List<int>> possibilities = new HashSet<List<int>>();
-                possibilities.Add(machine.voltages);
-                bool solved = false;
-                while (!solved)
-                {
-                    moves++;
-                    Console.WriteLine(moves);
-                    HashSet<List<int>> new_poss = new HashSet<List<int>>();
-                    foreach (List<int> poss in possibilities)
-                    {
-                        if (poss.Min() >= 0)
-                        {
-                            foreach (List<int> control in machine.int_controls)
-                            {
-                                List<int> combination = new List<int>(poss);
-                                foreach (int position in control) combination[position]--;
-                                if (combination.Max() == 0 && combination.Min() == 0)
-                                {
-                                    solved = true;
-                                    break;
-                                }
-                                new_poss.Add(combination);
-                            }
-                        }
-                    }
-                    possibilities = new_poss;
-                }
-                moves_needed += moves;
+                Console.WriteLine(acc.steps);
+                machine.int_controls.Sort((m, n) => n.Count.CompareTo(m.Count));
+                intControlClick(machine.voltages, machine.int_controls, 0, acc);
             }
 
-            return moves_needed;
+            return acc.steps;
         }
         public static void Main()
         {
