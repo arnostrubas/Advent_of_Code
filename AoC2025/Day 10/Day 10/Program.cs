@@ -128,48 +128,68 @@ namespace Day10
 
             return moves_needed;
         }
-        public static int getMaxPossClicks(List<int> voltages, List<int> control)
+        public static bool CanBeCompleted(Machine machine, List<int> clicks)
         {
-            int max_clicks = voltages.Max();
-            foreach (int button in control) max_clicks = Math.Min(max_clicks, voltages[button]);
-            return max_clicks;
+            List<int> results = new List<int>(machine.voltages);
+            for (int i = 0; i < machine.int_controls.Count; i++)
+            {
+                foreach (var control in machine.int_controls[i])
+                {
+                    results[control] -= clicks[control]; 
+                }
+            }
+            return results.Max() == 0 && results.Min() == 0;
         }
-        public static List<int> click(List<int> voltages, List<int> control, int clicks)
+        public static bool SolveEquation(List<int> equation, int result, AccumulatorClass acc, List<int> clicks, Machine machine)
         {
-            List<int> new_volt = new List<int>(voltages);
-            foreach (int button in control) new_volt[button] -= clicks;
-            return new_volt;
-        }
-        public static bool intControlClick(List<int> voltages, List<List<int>> controls, int control_index, Accumulator acc)
-        {
-            if (control_index >= controls.Count) return false;
-
-            List<int> control = controls[control_index];
-            int max_clicks = getMaxPossClicks(voltages, control);
-
-            for (int i = max_clicks; i >= 0; i--) 
-            { 
-                acc.Add(i);
-                List<int> new_volt = click(voltages, control, i);
-                if (new_volt.Min() < 0) continue;
-                if (intControlClick(new_volt, controls, control_index + 1, acc)) return true;
-                if (new_volt.Max() == 0 && new_volt.Min() == 0) return true;
-                acc.Substract(i);
+            if (result == 0) return true;
+            if (result < 0) return false;
+            int max = 0;
+            int id = 0;
+            for (int i = 0; i < equation.Count; i++)
+            {
+                if (equation[i] > max)
+                {
+                    max = equation[i];
+                    id = i;
+                } 
+            }
+            equation[id] = 0;
+            for (int j = max; j > 0; j--)
+            {
+                int max_clicks = result / j;
+                for (int i = max_clicks; i >= 0; i--)
+                {
+                    acc.Add(i);
+                    clicks[id] = i;
+                    result -= i * j;
+                    if (SolveEquation(equation, result, acc, clicks, machine) && CanBeCompleted(machine,clicks)) return true;
+                    result += i * j;
+                    acc.Subtract(i);
+                }
+                equation[id]++;
             }
             return false;
         }
+        public static List<int> CreateEquation(Machine machine)
+        {
+            List<int> equation = new List<int>();
+            foreach (List<int> control in machine.int_controls) equation.Add(control.Count);
+            return equation;
+        }
         public static int part_two(List<Machine> machines)
         {
-            Accumulator acc = new Accumulator();
-
+            int i = 1;
+            AccumulatorClass acc = new AccumulatorClass();
             foreach (var machine in machines)
             {
-                Console.WriteLine(acc.steps);
-                machine.int_controls.Sort((m, n) => n.Count.CompareTo(m.Count));
-                intControlClick(machine.voltages, machine.int_controls, 0, acc);
+                List<int> clicks = new List<int>();
+                for (int j = 0; j < machine.int_controls.Count; j++) clicks.Add(0);
+                if (!SolveEquation(CreateEquation(machine), machine.voltages.Sum(), acc, clicks, machine)) Console.WriteLine("F");
+                Console.WriteLine(i + " " + acc.total);
+                i++;
             }
-
-            return acc.steps;
+            return acc.total;
         }
         public static void Main()
         {

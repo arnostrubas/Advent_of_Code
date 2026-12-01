@@ -1,16 +1,15 @@
 ﻿namespace Day_10
 {
-    public class Accumulator
+    public class AccumulatorClass
     {
-        public int steps { get; private set; } = 0;
-        public Accumulator() { }
-        public void Add(int number)
+        public int total { get; private set; } = 0;
+        public void Add(int value)
         {
-            this.steps += number;
+            this.total += value;
         }
-        public void Substract(int number)
+        public void Subtract(int value)
         {
-            this.steps -= number;
+            this.total -= value;
         }
     }
 }
