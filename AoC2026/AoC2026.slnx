@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Day1/Day1.csproj" />
+  <Project Path="Day2/Day2.csproj" Id="20fda356-7233-4c05-bdcc-59e8d4bbffdf" />
 </Solution>
