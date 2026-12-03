@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Template.cs" />
+  </Folder>
   <Project Path="Day1/Day1.csproj" />
   <Project Path="Day2/Day2.csproj" Id="20fda356-7233-4c05-bdcc-59e8d4bbffdf" />
+  <Project Path="Day3/Day3.csproj" Id="4b5c1ce5-5880-43fe-9bd2-f41751370cfb" />
 </Solution>
