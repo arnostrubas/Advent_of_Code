@@ -1,4 +1,4 @@
-﻿public class Day1
+﻿public class Day2
 {
     public static int PartOne(string cycle, string input)
     {
