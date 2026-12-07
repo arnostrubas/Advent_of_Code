@@ -146,8 +146,8 @@
 
         Console.WriteLine(PartOne(dict));
 
-        //TODO Part Two solution that gives the final answer, not just a possible options
-        //Create the grid and position it
+        // TODO Part Two solution that gives the final answer, not just a possible options
+        // Create the grid and position it
         var partTwo = PartTwo(dict);
     }
 }
