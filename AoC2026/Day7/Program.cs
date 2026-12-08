@@ -68,9 +68,7 @@
     }
     public static Tuple<int, int> PartTwo(Dictionary<string, List<string>> input)
     {
-        var knownLocations = new Dictionary<string, Tuple<int, int>>();
-        var first = ResolveCoordinates("JQ", input, knownLocations, 1000).Item2;
-        return first;
+
     }
     public static Dictionary<string, List<string>> parseFile()
     {
