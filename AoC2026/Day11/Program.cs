@@ -1,4 +1,7 @@
-﻿namespace Day11
+﻿
+using System.Runtime.CompilerServices;
+
+namespace Day11
 {
     public enum FunctionType
     {
@@ -19,82 +22,63 @@
             }
             return result;
         }
-        public static Dictionary<long, List<Tuple<long, long>>> PartTwo(long initValue, List<Instruction> instructionList)
+        private static long CalculateValue(long value, Instruction instruction)
         {
-            var values = new Dictionary<long, List<Tuple<long, long>>>();
-            values.Add(initValue, new List<Tuple<long, long>>([new Tuple<long, long>(long.MinValue, long.MaxValue)]));
+            if (instruction.FunctionType == FunctionType.plus)
+            {
+                return -instruction.Function(-value);
+            }
+            else
+            {
+                return instruction.Function(value);
+            }
+        }
+        private static bool CanBeAdded(long newValue, Instruction instruction)
+        {
+            return instruction.Predicate(newValue);
+        }
+        private static HashSet<long> RevertInstruction(HashSet<long> values, Instruction instruction)
+        {
+            var result = new HashSet<long>();
+
+            foreach (var value in values)
+            {
+                if (instruction.PredicateType == PredicateType.no)
+                {
+                    result.Add(CalculateValue(value, instruction));
+                }
+                else
+                {
+                    // the instruction cannot be completed on this value, so it just skipped it
+                    if (!CanBeAdded(value, instruction)) result.Add(value);
+
+                    // find previous value that would create the new one. Checks if it is possible
+                    var previousValue = CalculateValue(value, instruction);
+                    if (CanBeAdded(previousValue, instruction)) result.Add(previousValue);
+                }
+            }
+            return result;
+        }
+        public static HashSet<long> PartTwoBruteForce(long initValue, List<Instruction> instructionList)
+        {
+            var values = new HashSet<long>();
+            values.Add(initValue);
+
             instructionList.Reverse();
+
+            int i = 0;
             foreach (var instruction in instructionList)
             {
-                var newValues = new Dictionary<long, List<Tuple<long, long>>>();
-                foreach (var combinations in values)
-                {
-                    foreach (var combination in combinations.Value)
-                    {
-                        if (combination.Item1 <= combination.Item2)
-                        {
-                            if (instruction.PredicateType == PredicateType.no)
-                            {
-                                if (instruction.FunctionType == FunctionType.plus)
-                                {
-                                    var key = -instruction.Function(-combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(combination.Item1, combination.Item2));
-                                }
-                                else
-                                {
-                                    var key = instruction.Function(combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(combination.Item1, combination.Item2));
-                                }
-                            }
-                            else if (instruction.PredicateType == PredicateType.higher)
-                            {
-                                if (instruction.FunctionType == FunctionType.plus)
-                                {
-                                    var key = -instruction.Function(-combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(Math.Max(combination.Item1, instruction.Compare), combination.Item2));
-                                }
-                                else
-                                {
-                                    var key = instruction.Function(combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(Math.Max(combination.Item1, instruction.Compare), combination.Item2));
-                                }
-
-                                if (!newValues.ContainsKey(combinations.Key)) newValues[combinations.Key] = new List<Tuple<long, long>>();
-                                newValues[combinations.Key].Add(new Tuple<long, long>(combination.Item1, Math.Min(combination.Item2, instruction.Compare)));
-                            }
-                            else
-                            {
-                                if (instruction.FunctionType == FunctionType.plus)
-                                {
-                                    var key = -instruction.Function(-combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(combination.Item1, Math.Min(combination.Item2, instruction.Compare)));
-                                }
-                                else
-                                {
-                                    var key = instruction.Function(combinations.Key);
-                                    if (!newValues.ContainsKey(key)) newValues[key] = new List<Tuple<long, long>>();
-                                    newValues[key].Add(new Tuple<long, long>(combination.Item1, Math.Min(combination.Item2, instruction.Compare)));
-                                }
-
-                                if (!newValues.ContainsKey(combinations.Key)) newValues[combinations.Key] = new List<Tuple<long, long>>();
-                                newValues[combinations.Key].Add(new Tuple<long, long>(Math.Max(combination.Item1, instruction.Compare), combination.Item2));
-                            }
-                        }
-                    }
-                }
-                values = newValues;
+                Console.WriteLine(i++ + ": " + values.Count());
+                values = RevertInstruction(values, instruction);
             }
+
             return values;
         }
         public static List<Instruction> parseFile()
         {
             var instructionList = new List<Instruction>();
-            using (var fileStream = File.OpenRead(Path.Combine("..", "..", "..", "testInput.txt")))
+            using (var fileStream = File.OpenRead(Path.Combine("..", "..", "..", "input.txt")))
             {
                 using (var reader = new StreamReader(fileStream))
                 {
@@ -105,7 +89,6 @@
                         {
                             var predicate = new Predicate<long>(_ => true);
                             var predicateType = PredicateType.no;
-                            long compare = 0;
                             var func = new Func<long, long>(x => x);
                             var functionType = FunctionType.plus;
 
@@ -137,9 +120,8 @@
                                     predicate = new Predicate<long>(x => x > long.Parse(condition[2]));
                                     predicateType = PredicateType.higher;
                                 }
-                                compare = long.Parse(condition[2]);
                             }
-                            instructionList.Add(new Instruction(func, predicate, functionType, predicateType, compare));
+                            instructionList.Add(new Instruction(func, predicate, functionType, predicateType));
                         }
                     }
                     catch (Exception e)
@@ -155,16 +137,11 @@
             var input = parseFile();
 
             Console.WriteLine(PartOne(2026, input));
-            var partTwo = PartTwo(2026, input);
+            var partTwo = PartTwoBruteForce(2026, input);
 
-            var ids = new HashSet<long>();
-            foreach (var combination in partTwo) 
-            {
-               ids.Add(combination.Key);
-            }
-            foreach (var id in ids.Order()) Console.Write(id + ", ");
+            //foreach (var value in partTwo.Order()) Console.Write(value + ", ");
             Console.WriteLine();
-            Console.WriteLine(ids.Count);
+            Console.WriteLine(partTwo.Count);
         }
     }
 }
