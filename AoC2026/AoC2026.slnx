@@ -2,13 +2,14 @@
   <Folder Name="/Solution Items/">
     <File Path="Template.cs" />
   </Folder>
-  <Project Path="Day1/Day1.csproj" />
-  <Project Path="Day2/Day2.csproj" Id="20fda356-7233-4c05-bdcc-59e8d4bbffdf" />
-  <Project Path="Day3/Day3.csproj" Id="4b5c1ce5-5880-43fe-9bd2-f41751370cfb" />
-  <Project Path="Day4/Day4.csproj" Id="16a646a5-8cf8-402d-bed7-673f4205ee34" />
-  <Project Path="Day5/Day5.csproj" Id="d19f5439-f894-4c6e-a252-546aad877504" />
-  <Project Path="Day6/Day6.csproj" Id="19084217-4361-4c46-93d1-ced5dc4d3ac9" />
-  <Project Path="Day7/Day7.csproj" Id="f803e65e-db5b-4652-bb03-8f9acc43d789" />
-  <Project Path="Day8/Day8.csproj" Id="bf721ad5-5be5-4b7e-8a78-3ef060bed513" />
-  <Project Path="Day9/Day9.csproj" Id="7878336f-61c4-4fac-863d-54a73fb5bbcf" />
+  <Project Path="Day1/Day01.csproj" />
+  <Project Path="Day11/Day11.csproj" Id="8e144aa8-fb4a-4eb9-a264-3dd31fbfc9ca" />
+  <Project Path="Day2/Day02.csproj" Id="20fda356-7233-4c05-bdcc-59e8d4bbffdf" />
+  <Project Path="Day3/Day03.csproj" Id="4b5c1ce5-5880-43fe-9bd2-f41751370cfb" />
+  <Project Path="Day4/Day04.csproj" Id="16a646a5-8cf8-402d-bed7-673f4205ee34" />
+  <Project Path="Day5/Day05.csproj" Id="d19f5439-f894-4c6e-a252-546aad877504" />
+  <Project Path="Day6/Day06.csproj" Id="19084217-4361-4c46-93d1-ced5dc4d3ac9" />
+  <Project Path="Day7/Day07.csproj" Id="f803e65e-db5b-4652-bb03-8f9acc43d789" />
+  <Project Path="Day8/Day08.csproj" Id="bf721ad5-5be5-4b7e-8a78-3ef060bed513" />
+  <Project Path="Day9/Day09.csproj" Id="7878336f-61c4-4fac-863d-54a73fb5bbcf" />
 </Solution>
