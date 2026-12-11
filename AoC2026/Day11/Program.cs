@@ -1,4 +1,5 @@
 ﻿
+using System.Data;
 using System.Runtime.CompilerServices;
 
 namespace Day11
@@ -18,7 +19,7 @@ namespace Day11
             long result = initValue;
             foreach (var instruction in instructionList)
             {
-                if (instruction.Predicate(result)) result = instruction.Function(result);
+                if (instruction.CanBeExecuted(result)) result = instruction.Calculate(result);
             }
             return result;
         }
@@ -26,16 +27,16 @@ namespace Day11
         {
             if (instruction.FunctionType == FunctionType.plus)
             {
-                return -instruction.Function(-value);
+                return -instruction.Calculate(-value);
             }
             else
             {
-                return instruction.Function(value);
+                return instruction.Calculate(value);
             }
         }
         private static bool CanBeAdded(long newValue, Instruction instruction)
         {
-            return instruction.Predicate(newValue);
+            return instruction.CanBeExecuted(newValue);
         }
         private static HashSet<long> RevertInstruction(HashSet<long> values, Instruction instruction)
         {
@@ -78,7 +79,7 @@ namespace Day11
         public static List<Instruction> parseFile()
         {
             var instructionList = new List<Instruction>();
-            using (var fileStream = File.OpenRead(Path.Combine("..", "..", "..", "input.txt")))
+            using (var fileStream = File.OpenRead(Path.Combine("..", "..", "..", "testInput.txt")))
             {
                 using (var reader = new StreamReader(fileStream))
                 {
@@ -87,41 +88,25 @@ namespace Day11
                         var line = "";
                         while ((line = reader.ReadLine()) != null)
                         {
-                            var predicate = new Predicate<long>(_ => true);
-                            var predicateType = PredicateType.no;
-                            var func = new Func<long, long>(x => x);
-                            var functionType = FunctionType.plus;
-
                             var equation = line.Split(" = ")[1];
 
                             var operation = equation.Split(" ");
-                            if (operation[0] == "acc")
-                            {
-                                func = new Func<long, long>(x => x + long.Parse(operation[2]));
-                                functionType = FunctionType.plus;
-                            }
-                            else
-                            {
-                                func = new Func<long, long>(x => long.Parse(operation[0]) - x);
-                                functionType = FunctionType.minus;
-                            }
+
+                            long functionNum = operation[0] == "acc" ? long.Parse(operation[2]) : functionNum = long.Parse(operation[0]);
+                            var functionType = operation[0] == "acc" ? FunctionType.plus : FunctionType.minus;
+
+                            var predicateType = PredicateType.no;
+                            long? predicateNum = null;
 
                             if (equation.Contains("if"))
                             {
                                 var ifCondition = equation.Split(" if ")[1];
                                 var condition = ifCondition.Split(" ");
-                                if (condition[1] == "<")
-                                {
-                                    predicate = new Predicate<long>(x => x < long.Parse(condition[2]));
-                                    predicateType = PredicateType.lower;
-                                }
-                                if (condition[1] == ">")
-                                {
-                                    predicate = new Predicate<long>(x => x > long.Parse(condition[2]));
-                                    predicateType = PredicateType.higher;
-                                }
+
+                                predicateType = condition[1] == "<" ? PredicateType.lower : PredicateType.higher;
+                                predicateNum = long.Parse(condition[2]);
                             }
-                            instructionList.Add(new Instruction(func, predicate, functionType, predicateType));
+                            instructionList.Add(new Instruction(functionNum, predicateNum, functionType, predicateType));
                         }
                     }
                     catch (Exception e)
@@ -132,16 +117,98 @@ namespace Day11
             }
             return instructionList;
         }
+        private static Instruction CombineTwoNonPredicateInstructions(Instruction firstInstruction, Instruction secondInstruction)
+        {
+            switch (firstInstruction.FunctionType, secondInstruction.FunctionType)
+            {
+                case (FunctionType.plus, FunctionType.plus):
+                    return new Instruction(firstInstruction.ExpressionNumber + secondInstruction.ExpressionNumber,
+                        null, FunctionType.plus, PredicateType.no);
+
+                case (FunctionType.minus, FunctionType.minus):
+                    return new Instruction(secondInstruction.ExpressionNumber - firstInstruction.ExpressionNumber,
+                        null, FunctionType.plus, PredicateType.no);
+
+                case (FunctionType.plus, FunctionType.minus):
+                    return new Instruction(secondInstruction.ExpressionNumber - firstInstruction.ExpressionNumber,
+                        null, FunctionType.minus, PredicateType.no);
+
+                case (FunctionType.minus, FunctionType.plus):
+                    return new Instruction(secondInstruction.ExpressionNumber + firstInstruction.ExpressionNumber,
+                        null, FunctionType.minus, PredicateType.no);
+            }
+            throw new NotImplementedException();
+        }
+        private static Instruction CombinePredicateAndNonPredicateInstructions(Instruction firstInstruction, Instruction secondInstruction)
+        {
+            var basicInstruction = CombineTwoNonPredicateInstructions(firstInstruction, secondInstruction);
+
+            var predicateInstruction = firstInstruction.PredicateType == PredicateType.no ? secondInstruction : firstInstruction;
+            var nonPredicateInstruction = firstInstruction.PredicateType == PredicateType.no ? firstInstruction : secondInstruction;
+
+            basicInstruction.PredicateType = predicateInstruction.PredicateType;
+
+            switch (nonPredicateInstruction.FunctionType)
+            {
+                case (FunctionType.plus):
+                    basicInstruction.PredicateNumber -= nonPredicateInstruction.ExpressionNumber;
+                    break;
+                case (FunctionType.minus):
+                    basicInstruction.PredicateNumber -= nonPredicateInstruction.ExpressionNumber;
+                    basicInstruction.PredicateNumber *= -1;
+                    if (predicateInstruction.PredicateType == PredicateType.higher) basicInstruction.PredicateType = PredicateType.lower;
+                    else if (predicateInstruction.PredicateType == PredicateType.lower) basicInstruction.PredicateType = PredicateType.higher;
+                    break;
+            }
+            return basicInstruction;
+        }
+        private static Instruction CombineTwoPredicateInstructions(Instruction firstInstruction, Instruction secondInstruction)
+        {
+            throw new NotImplementedException();
+        }
+        private static Instruction CombineInstructions(Instruction firstInstruction, Instruction secondInstruction)
+        {
+            switch (firstInstruction.PredicateType, secondInstruction.PredicateType)
+            {
+                case (PredicateType.no, PredicateType.no):
+                    return CombineTwoNonPredicateInstructions(firstInstruction, secondInstruction);
+
+                // I lose information about any split
+                case (PredicateType.no, _):
+                case (_, PredicateType.no):
+                    return CombinePredicateAndNonPredicateInstructions(firstInstruction, secondInstruction);
+
+                case (_, _):
+                    return CombineTwoPredicateInstructions(firstInstruction, secondInstruction);
+            }
+        }
+        private static List<Instruction> CombineInstructionList(List<Instruction> instructions)
+        {
+            var instructionsList = new List<Instruction>();
+            for (int i = 0; i < instructions.Count - 1; i++)
+            {
+                if (instructions[i].PredicateType == PredicateType.no || instructions[i + 1].PredicateType == PredicateType.no)
+                {
+                    instructionsList.Add(CombineInstructions(instructions[i], instructions[i + 1]));
+                }
+            }
+            return instructionsList;
+        }
+        
         public static void Main()
         {
             var input = parseFile();
 
             Console.WriteLine(PartOne(2026, input));
-            var partTwo = PartTwoBruteForce(2026, input);
+
+            var result = CombineInstructionList(input);
+            Console.WriteLine();
+
+            //var partTwo = PartTwoBruteForce(2026, input);
 
             //foreach (var value in partTwo.Order()) Console.Write(value + ", ");
-            Console.WriteLine();
-            Console.WriteLine(partTwo.Count);
+            //Console.WriteLine();
+            //Console.WriteLine(partTwo.Count);
         }
     }
 }
